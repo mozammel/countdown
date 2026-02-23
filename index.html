@@ -35,6 +35,15 @@
     z-index: 0;
   }
 
+  #bgScrim {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 0;
+  }
+
   .overlay {
     position: fixed;
     top: 0; left: 0;
@@ -411,6 +420,7 @@
 
 <canvas id="matrix"></canvas>
 <img id="bgImage" alt="">
+<div id="bgScrim"></div>
 
 <div class="overlay">
   <!-- Setup Screen -->
@@ -531,6 +541,7 @@ let matrixRunning = true;
   const bgThumb     = document.getElementById('bgThumb');
   const bgClearBtn  = document.getElementById('bgClearBtn');
   const bgImage     = document.getElementById('bgImage');
+  const bgScrim     = document.getElementById('bgScrim');
   const matrixCanvas = document.getElementById('matrix');
 
   let bgDataUrl = null;
@@ -657,6 +668,7 @@ let matrixRunning = true;
     if (bgDataUrl) {
       bgImage.src = bgDataUrl;
       bgImage.style.display = 'block';
+      bgScrim.style.display = 'block';
       matrixCanvas.style.display = 'none';
       matrixRunning = false;
     }
@@ -665,6 +677,7 @@ let matrixRunning = true;
   function showMatrix() {
     bgImage.style.display = 'none';
     bgImage.src = '';
+    bgScrim.style.display = 'none';
     matrixCanvas.style.display = 'block';
     matrixRunning = true;
   }
