@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Countdown Timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    font-family: 'Orbitron', monospace;
+    color: #0ff;
+    user-select: none;
+  }
+
+  canvas#matrix {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  .overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ---------- Setup screen ---------- */
+  #setup {
+    text-align: center;
+    width: 90vw;
+    max-width: 1000px;
+    animation: fadeIn 1s ease;
+  }
+
+  #setup h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 0.4em;
+    text-shadow: 0 0 20px rgba(0,255,255,0.6), 0 0 60px rgba(0,255,255,0.25);
+  }
+
+  #setup .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    color: rgba(0,255,255,0.5);
+    letter-spacing: 0.15em;
+    margin-bottom: 2.5em;
+  }
+
+  .input-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .input-group label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    color: rgba(0,255,255,0.7);
+    letter-spacing: 0.1em;
+  }
+
+  #minutesInput {
+    width: 120px;
+    padding: 0.6em 1em;
+    font-family: 'Orbitron', monospace;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-align: center;
+    color: #0ff;
+    background: rgba(0,255,255,0.05);
+    border: 1px solid rgba(0,255,255,0.3);
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  #minutesInput:focus {
+    border-color: #0ff;
+    box-shadow: 0 0 15px rgba(0,255,255,0.3), inset 0 0 15px rgba(0,255,255,0.05);
+  }
+
+  #minutesInput::placeholder { color: rgba(0,255,255,0.25); }
+
+  #quoteInput {
+    display: block;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto 1.8rem;
+    padding: 0.8em 1em;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: rgba(0,255,255,0.8);
+    background: rgba(0,255,255,0.04);
+    border: 1px solid rgba(0,255,255,0.2);
+    border-radius: 6px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  #quoteInput:focus {
+    border-color: rgba(0,255,255,0.5);
+    box-shadow: 0 0 15px rgba(0,255,255,0.15), inset 0 0 15px rgba(0,255,255,0.03);
+  }
+
+  #quoteInput::placeholder { color: rgba(0,255,255,0.2); }
+
+  .btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.8em 2.5em;
+    color: #0ff;
+    background: transparent;
+    border: 2px solid rgba(0,255,255,0.5);
+    border-radius: 6px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.35s ease;
+  }
+
+  .btn:hover {
+    background: rgba(0,255,255,0.1);
+    border-color: #0ff;
+    box-shadow: 0 0 30px rgba(0,255,255,0.3), inset 0 0 30px rgba(0,255,255,0.05);
+    transform: scale(1.04);
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  /* ---------- Timer screen ---------- */
+  #timer {
+    display: none;
+    text-align: center;
+    animation: fadeIn 0.8s ease;
+  }
+
+  .timer-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(0,255,255,0.45);
+    margin-bottom: 0.6em;
+  }
+
+  #clock {
+    display: inline-flex;
+    justify-content: center;
+    font-size: clamp(5rem, 15vw, 12rem);
+    font-weight: 900;
+    color: rgba(0,255,255,0.85);
+    text-shadow:
+      0 0 20px rgba(0,255,255,0.5),
+      0 0 60px rgba(0,255,255,0.25),
+      0 0 120px rgba(0,255,255,0.1);
+    transition: color 0.5s, text-shadow 0.5s;
+  }
+
+  #clock .digit {
+    display: inline-block;
+    width: 0.85em;
+    text-align: center;
+  }
+
+  #clock .colon {
+    display: inline-block;
+    width: 0.45em;
+    text-align: center;
+  }
+
+  #clock.warning {
+    color: rgba(255,200,0,0.9);
+    text-shadow:
+      0 0 20px rgba(255,200,0,0.6),
+      0 0 60px rgba(255,200,0,0.3),
+      0 0 120px rgba(255,200,0,0.1);
+  }
+
+  #clock.critical {
+    animation: pulse 0.6s ease-in-out infinite alternate;
+    color: rgba(255,50,50,0.95);
+    text-shadow:
+      0 0 20px rgba(255,50,50,0.7),
+      0 0 60px rgba(255,50,50,0.35),
+      0 0 120px rgba(255,50,50,0.15);
+  }
+
+  .progress-ring {
+    margin-top: 2rem;
+    position: relative;
+    width: 220px;
+    height: 8px;
+    background: rgba(0,255,255,0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-ring .bar {
+    height: 100%;
+    background: linear-gradient(90deg, #0ff, #0f6);
+    border-radius: 4px;
+    transition: width 0.4s linear, background 0.5s;
+    box-shadow: 0 0 12px rgba(0,255,255,0.5);
+  }
+
+  .progress-ring .bar.warning {
+    background: linear-gradient(90deg, #fc0, #f90);
+    box-shadow: 0 0 12px rgba(255,200,0,0.5);
+  }
+
+  .progress-ring .bar.critical {
+    background: linear-gradient(90deg, #f33, #f66);
+    box-shadow: 0 0 12px rgba(255,50,50,0.5);
+  }
+
+  .quote {
+    max-width: 640px;
+    margin: 2.5rem auto 0;
+    padding: 0 1.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(0.85rem, 1.6vw, 1.1rem);
+    line-height: 1.9;
+    color: rgba(0,255,255,0.5);
+    text-align: center;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    animation: quoteReveal 3s ease 2s forwards, quoteGlow 4s ease-in-out 5s infinite alternate;
+  }
+
+  .quote em {
+    font-style: normal;
+    color: rgba(0,255,255,0.95);
+    text-shadow: 0 0 18px rgba(0,255,255,0.5), 0 0 40px rgba(0,255,255,0.15);
+  }
+
+  @keyframes quoteReveal {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes quoteGlow {
+    from { color: rgba(0,255,255,0.65); text-shadow: 0 0 10px rgba(0,255,255,0.1); }
+    to   { color: rgba(0,255,255,0.8); text-shadow: 0 0 25px rgba(0,255,255,0.25); }
+  }
+
+  .controls {
+    margin-top: 2.5rem;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+  }
+
+  .btn-sm {
+    font-size: 0.75rem;
+    padding: 0.6em 1.8em;
+    letter-spacing: 0.15em;
+  }
+
+  /* ---------- Finished overlay ---------- */
+  #finished {
+    display: none;
+    text-align: center;
+    animation: fadeIn 0.6s ease;
+  }
+
+  #finished h2 {
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    color: rgba(0,255,255,0.95);
+    text-shadow:
+      0 0 30px rgba(0,255,255,0.7),
+      0 0 80px rgba(0,255,255,0.35);
+    animation: glow 1.5s ease-in-out infinite alternate;
+    margin-bottom: 0.5em;
+  }
+
+  #finished .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    color: rgba(0,255,255,0.5);
+    letter-spacing: 0.15em;
+    margin-bottom: 2em;
+  }
+
+  /* ---------- Animations ---------- */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    from { opacity: 0.7; }
+    to   { opacity: 1; }
+  }
+
+  @keyframes glow {
+    from { text-shadow: 0 0 30px rgba(0,255,255,0.5), 0 0 80px rgba(0,255,255,0.2); }
+    to   { text-shadow: 0 0 50px rgba(0,255,255,0.9), 0 0 120px rgba(0,255,255,0.5); }
+  }
+
+  /* Scanline effect */
+  .overlay::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="overlay">
+  <!-- Setup Screen -->
+  <div id="setup">
+    <h1>Countdown</h1>
+    <p class="subtitle">Set minutes &amp; initiate sequence</p>
+    <div class="input-group">
+      <label for="minutesInput">MIN</label>
+      <input type="number" id="minutesInput" min="1" max="999" value="5" placeholder="5">
+    </div>
+    <textarea id="quoteInput" rows="5" placeholder="Enter your quote...">Software has already made the world so much better, but it remains insignificant compared to the problems we could solve if software were better.
+
+Since engineers are the ones who write, test, deliver, and scale software, it is up to us to become better. Every day we don't, humanity is worse off.</textarea>
+    <button class="btn" id="startBtn">Launch</button>
+  </div>
+
+  <!-- Timer Screen -->
+  <div id="timer">
+    <div class="timer-label">Time remaining</div>
+    <div id="clock"><span class="digit">0</span><span class="digit">0</span><span class="colon">:</span><span class="digit">0</span><span class="digit">0</span></div>
+    <div class="quote" id="quoteDisplay"></div>
+    <div class="controls">
+      <button class="btn btn-sm" id="pauseBtn">Pause</button>
+      <button class="btn btn-sm" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <!-- Finished Screen -->
+  <div id="finished">
+    <h2>Time's Up</h2>
+    <p class="subtitle">Your meeting awaits</p>
+    <button class="btn" id="restartBtn">Reset</button>
+  </div>
+</div>
+
+<script>
+// ============ Matrix Rain ============
+(function initMatrix() {
+  const canvas = document.getElementById('matrix');
+  const ctx = canvas.getContext('2d');
+
+  let w, h, columns, drops;
+  const FONT_SIZE = 16;
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>/{}[]|\\+=*&^%$#@!';
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    columns = Math.floor(w / FONT_SIZE);
+    drops = Array.from({ length: columns }, () => Math.random() * -100 | 0);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  let lastTime = 0;
+  const FRAME_INTERVAL = 45; // ms between frames (higher = slower rain)
+
+  function draw(timestamp) {
+    requestAnimationFrame(draw);
+
+    if (timestamp - lastTime < FRAME_INTERVAL) return;
+    lastTime = timestamp;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.font = FONT_SIZE + 'px monospace';
+
+    for (let i = 0; i < columns; i++) {
+      const char = chars[Math.random() * chars.length | 0];
+      const x = i * FONT_SIZE;
+      const y = drops[i] * FONT_SIZE;
+
+      // Bright leading character — slight green-white tint
+      ctx.fillStyle = 'rgba(180,255,190,0.6)';
+      ctx.fillText(char, x, y);
+
+      // Trail characters — greener tone
+      ctx.fillStyle = 'rgba(30,210,80,0.2)';
+      ctx.fillText(chars[Math.random() * chars.length | 0], x, y - FONT_SIZE);
+
+      if (y > h && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+
+  requestAnimationFrame(draw);
+})();
+
+// ============ Countdown Timer ============
+(function initTimer() {
+  const setupEl    = document.getElementById('setup');
+  const timerEl    = document.getElementById('timer');
+  const finishedEl = document.getElementById('finished');
+  const clockEl    = document.getElementById('clock');
+  const quoteInput = document.getElementById('quoteInput');
+  const quoteDisp  = document.getElementById('quoteDisplay');
+  const input      = document.getElementById('minutesInput');
+  const startBtn   = document.getElementById('startBtn');
+  const pauseBtn   = document.getElementById('pauseBtn');
+  const resetBtn   = document.getElementById('resetBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  let totalSeconds = 0;
+  let remaining    = 0;
+  let intervalId   = null;
+  let paused       = false;
+
+  function show(el) {
+    [setupEl, timerEl, finishedEl].forEach(e => e.style.display = 'none');
+    el.style.display = 'block';
+    el.style.animation = 'none';
+    // Force reflow to restart animation
+    void el.offsetWidth;
+    el.style.animation = 'fadeIn 0.8s ease';
+  }
+
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    if (m >= 60) {
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      return String(h).padStart(2, '0') + ':' +
+             String(mm).padStart(2, '0') + ':' +
+             String(sec).padStart(2, '0');
+    }
+    return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+  }
+
+  function updateDisplay() {
+    const timeStr = fmt(remaining);
+    clockEl.innerHTML = timeStr.split('').map(ch =>
+      ch === ':' ? '<span class="colon">:</span>' : '<span class="digit">' + ch + '</span>'
+    ).join('');
+
+    // Colour phases
+    clockEl.classList.remove('warning', 'critical');
+
+    if (remaining <= 10) {
+      clockEl.classList.add('critical');
+    } else if (remaining <= 30) {
+      clockEl.classList.add('warning');
+    }
+
+    document.title = fmt(remaining) + ' — Countdown';
+  }
+
+  function tick() {
+    if (remaining <= 0) {
+      clearInterval(intervalId);
+      intervalId = null;
+      finish();
+      return;
+    }
+    remaining--;
+    updateDisplay();
+  }
+
+  function startCountdown() {
+    const mins = parseInt(input.value, 10);
+    if (!mins || mins < 1) { input.focus(); return; }
+
+    totalSeconds = mins * 60;
+    remaining    = totalSeconds;
+    paused       = false;
+    pauseBtn.textContent = 'Pause';
+
+    // Copy quote text to display, converting newlines to <br>
+    const raw = quoteInput.value.trim();
+    quoteDisp.innerHTML = raw.replace(/\n/g, '<br>');
+
+    show(timerEl);
+    updateDisplay();
+
+    intervalId = setInterval(tick, 1000);
+  }
+
+  function finish() {
+    show(finishedEl);
+    document.title = "Time's Up!";
+    // Play a short beep via AudioContext
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.25, 0.5].forEach(delay => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.3, ac.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + delay + 0.2);
+        osc.connect(gain).connect(ac.destination);
+        osc.start(ac.currentTime + delay);
+        osc.stop(ac.currentTime + delay + 0.2);
+      });
+    } catch (_) { /* no audio support */ }
+  }
+
+  function resetTimer() {
+    clearInterval(intervalId);
+    intervalId = null;
+    document.title = 'Countdown Timer';
+    show(setupEl);
+    input.focus();
+  }
+
+  function togglePause() {
+    if (paused) {
+      intervalId = setInterval(tick, 1000);
+      pauseBtn.textContent = 'Pause';
+    } else {
+      clearInterval(intervalId);
+      intervalId = null;
+      pauseBtn.textContent = 'Resume';
+    }
+    paused = !paused;
+  }
+
+  // Events
+  startBtn.addEventListener('click', startCountdown);
+  pauseBtn.addEventListener('click', togglePause);
+  resetBtn.addEventListener('click', resetTimer);
+  restartBtn.addEventListener('click', resetTimer);
+
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') startCountdown();
+  });
+
+  // Focus input on load
+  input.focus();
+  input.select();
+})();
+</script>
+</body>
+</html>
